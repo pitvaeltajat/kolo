@@ -1,17 +1,39 @@
 # Kolo
 
-`kolo.pitva.fi` — the Vercel web app that controls the PitVa kolo **front door**
-and **electric heating**. It is the "policy, logs and UI" layer the two plans in
-[`suunnitelmat/`](suunnitelmat/) describe ([PLAN.md](suunnitelmat/PLAN.md) door,
-[HEATING.md](suunnitelmat/HEATING.md) heating). The door controller firmware
-([`devices/esp32-c3/`](devices/esp32-c3/README.md)) and the MQTT broker are
-built and verified end-to-end against the real lock; the NTAG 424 tag reader
-and the heating Shellys are still to come.
+[![ci](https://github.com/pitvaeltajat/kolo/actions/workflows/ci.yml/badge.svg)](https://github.com/pitvaeltajat/kolo/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
+Door access and heating control for the clubhouse ("kolo") of
+[Pitkäjärven Vaeltajat](https://pitkajarvenvaeltajat.fi), a Finnish scout troop.
+
+The front door has a Yale Doorman L3 smart lock. It holds at most 30 PIN codes,
+and the troop has around 50 members who need to get in. Kolo replaces the PIN
+codes: an ESP32 next to the door talks to the lock directly over Bluetooth, and
+anyone in the troop's Google Workspace group can open the door from their phone.
+Giving or taking away access is a group membership change. Nothing is stored on
+the lock itself.
+
+This repository holds the web app (`kolo.pitva.fi`, on Vercel), the ESP32
+firmware and the design notes. The web app is the "policy, logs and UI" layer
+that the plans in [`suunnitelmat/`](suunnitelmat/) describe
+([PLAN.md](suunnitelmat/PLAN.md) for the door,
+[HEATING.md](suunnitelmat/HEATING.md) for heating).
 
 Sign-in is the shared `kompassi.pitva.fi` Google login (same cookie as Klapi and
 Tukki).
-**Authorisation is Google Group membership** — a member of `ACCESS_GROUP` can
+**Authorisation is Google Group membership**: a member of `ACCESS_GROUP` can
 open the door and set the heating; nobody else can. There is no user database.
+
+## Tech stack
+
+| Part | Built with |
+|---|---|
+| Web app | Next.js (App Router), TypeScript, Tailwind CSS, Auth.js (Google) |
+| Data | PostgreSQL with Prisma (door log, tags, heating plan) |
+| Device link | MQTT over TLS; every message HMAC-SHA256 signed |
+| Door controller | ESP32-C3, C++ on ESP-IDF, Bluetooth LE to the Yale lock |
+| Heating | Shelly relays and scripts, scheduled from Google Calendar |
+| Hosting | Vercel, with Vercel Cron for schedules and health checks |
 
 ## How it fits together
 
@@ -45,6 +67,17 @@ with timestamp-skew and single-use-nonce replay protection.
 | `POST /api/allowlist` | push the signed tag allowlist to the reader |
 | `GET /api/cron/{heating,allowlist,heartbeat}` | Vercel Cron (see `vercel.json`) |
 
+## Repository layout
+
+```
+app/            Next.js pages and API routes (door, heating, tags, crons)
+components/     UI components
+lib/            Signing, MQTT, door and heating logic, Google integrations
+prisma/         Database schema and migrations
+devices/        ESP32-C3 firmware, Shelly scripts, Yale key tooling
+suunnitelmat/   Design notes and plans (in Finnish: "plans")
+```
+
 ## Develop
 
 ```bash
@@ -68,3 +101,7 @@ built in the app but its Shellys/sensors aren't installed yet (see HEATING.md).
 The signing contract here ([`lib/sign.ts`](lib/sign.ts),
 [`devices/README.md`](devices/README.md)) is what the firmware and Shelly scripts
 implement against.
+
+## License
+
+[MIT](LICENSE)
