@@ -9,6 +9,8 @@
 !/.env.example
 !/README.md
 !/DEPLOY.md
+!/LICENSE
+!/.github/
 !/package.json
 !/package-lock.json
 !/tsconfig.json
