@@ -335,6 +335,11 @@ scripts under `devices/`.
   (`pkill -f "next dev"`) and start again.
 - **`[auth][error] MissingSecret`** — `NEXTAUTH_SECRET` is empty in
   `.env.local`. Set it (Step 2).
+- **Dev login "works" but you're sent straight back to the login page** —
+  `AUTH_COOKIE_DOMAIN` is set in `.env.local`. That scopes the session cookie
+  to another domain (`__Secure-…`), which localhost rejects, so you never stay
+  signed in. Leave it **unset** locally — it's production-only, for the shared
+  cross-app cookie.
 - **Hydration / "script tag" errors in the browser console** — usually a
   client component rendering something the server can't (a theme, a clock, a
   random number). Render it only after `useEffect` mount.
