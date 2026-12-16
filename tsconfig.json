@@ -36,6 +36,10 @@
     ".next/dev/types/**/*.ts"
   ],
   "exclude": [
-    "node_modules"
+    "node_modules",
+    "build",
+    "devices/esp32-c3/build",
+    "devices/esp32-c3/managed_components",
+    "devices/esp32-c3/test/build-test"
   ]
 }

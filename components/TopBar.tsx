@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect, useState } from 'react';
 import { signOut, useSession } from 'next-auth/react';
 import { useTheme } from 'next-themes';
 import Link from 'next/link';
@@ -9,6 +10,10 @@ import { Moon, Sun, LogOut, KeyRound } from 'lucide-react';
 export default function TopBar() {
   const { data: session } = useSession();
   const { resolvedTheme, setTheme } = useTheme();
+  // The server can't know the resolved theme, so defer the icon until after
+  // mount — otherwise dark/light icons mismatch during hydration.
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
 
   return (
     <header className="topbar">
@@ -35,8 +40,9 @@ export default function TopBar() {
           onClick={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')}
           className="topbar-icon"
           title="Vaihda teema"
+          aria-label="Vaihda teema"
         >
-          {resolvedTheme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
+          {mounted && (resolvedTheme === 'dark' ? <Sun size={18} /> : <Moon size={18} />)}
         </button>
         {session?.user && (
           <button
