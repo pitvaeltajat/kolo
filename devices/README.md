@@ -85,6 +85,10 @@ username `kolo`, the shared password, and `mqtt-ca.crt` as its trusted CA.
 - `shelly/kolo-heating.js` — optional local thermostat script for the two
   upstairs Shelly 1 Gen4 units. It is not needed to make the Pro 3 channels
   independent; stock firmware already exposes O1/O2/O3 separately.
+- `ensto/ensto.py` — bench tool to pair, read and boost an Ensto EPHE5-BT
+  radiator thermostat over BLE from a laptop. Pairing IDs go to the
+  git-ignored `ensto_ids.json`. See
+  [../suunnitelmat/ENSTO-BLE.md](../suunnitelmat/ENSTO-BLE.md).
 - `yale/fetch_offline_key.py` — fetch the lock's BLE offline key/slot/MAC (phase 1 door).
 - `esp32-c3/` — native ESP-IDF firmware for the door controller (from-scratch
   Yale BLE driver + serial CLI + the cloud link in `net/`) on the ESP32-C3

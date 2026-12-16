@@ -23,6 +23,10 @@ hardware and must fail safely for the building.
 
 ### Upstairs
 
+> **Changed 2026-12-16:** the upstairs radiators and the toilet radiator will be
+> controlled by an ESP32 over their built-in Ensto Bluetooth thermostats
+> instead of the Shelly 1 Gen4 units below. See [ENSTO-BLE.md](ENSTO-BLE.md).
+
 - Install one **Shelly 1 Gen4, 16 A** for each 2 kW radiator (two total).
 - One upstairs temperature sensor controls the upstairs zone.
 - The Shelly devices switch the existing radiator circuits; the radiator
