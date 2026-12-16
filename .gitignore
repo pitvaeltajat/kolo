@@ -11,6 +11,7 @@
 !/DEPLOY.md
 !/LICENSE
 !/.github/
+!/docker-compose.yml
 !/package.json
 !/package-lock.json
 !/tsconfig.json

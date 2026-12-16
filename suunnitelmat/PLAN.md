@@ -15,7 +15,9 @@ full cloud link works — a Google-group member unlocks from the web app via
 signed MQTT, with the lock's ack and door/battery state reported back. ESP32-only
 is confirmed (the BLE go/no-go passed), so the Raspberry Pi 5 + Home Assistant
 and Lightsail fallbacks below were not needed. Remaining: the NTAG 424 tag reader
-(hardware) and tag rollout — phase 4.
+(hardware) and tag rollout — phase 4. The board is moving to the **ESP32-C6**
+(see [FIRMWARE.md](FIRMWARE.md)): the C3 is RAM-tight once OTA and concurrent
+BLE/MQTT/HTTP land.
 
 Current usage for reference (30 days of `yale_activity_full.csv`, Mar–Apr
 2026): 37 PIN unlocks, 66 manual (inside) unlocks, mostly weekday evenings.
@@ -77,9 +79,11 @@ protocol:
 - [splitice/esphome-yale-smartlock](https://github.com/splitice/esphome-yale-smartlock)
   — ESPHome external component, lock/unlock/door/battery, manual credentials.
 
-**One ESP32 controller for everything** (BLE, Wi-Fi/MQTT, tags). Watch RAM:
-TLS + BLE + Wi-Fi on one chip is tight without PSRAM. If the C6 runs out of
-memory, use an ESP32-S3 with PSRAM (port the BLE driver) — still one board.
+**One ESP32-C6 controller for everything** (BLE — the lock plus the
+BLE-switched heaters from [HEATING.md](HEATING.md) — Wi-Fi/MQTT, tags, OTA).
+Watch RAM: TLS + BLE + Wi-Fi on one chip is tight without PSRAM, which is why
+the board moved up to the C6. If the C6 runs out of memory, use an ESP32-S3
+with PSRAM (port the BLE driver) — still one board.
 
 Our additions:
 - NTAG 424 DNA SUN check: AES decrypt PICC data → UID + counter, AES-CMAC
@@ -175,8 +179,12 @@ box:
   low-power PN532 is outdoors.
 - **State feedback (LED + buzzer).** No special board peripheral — the indoor
   ESP32 drives both on plain GPIO; the PN532's own power LED isn't usable. Use
-  a single **WS2812/NeoPixel** (one data pin, any colour → more states, one
-  fewer conductor than a discrete red/green LED) and an **active** buzzer
+  a single **WS2812/NeoPixel** — **SparkFun 12986**, Digi-Key
+  **1568-12986-ND** (5 mm diffused THT, 5-pack, ~$4.75, plain WS2812) — one
+  data pin, any colour → more states, one fewer conductor than a discrete
+  red/green LED. It is RGB-ordered, not GRB; set the firmware byte order and
+  add a 330–470 Ω series resistor plus 0.1 µF across the pixel. Pair it with
+  an **active** buzzer
   (self-oscillating: one GPIO high/low, a flat ~2–4 kHz beep, no tone code).
   Both live in the outdoor box, driven from indoors over the spare cable
   conductors. Map:
@@ -224,7 +232,7 @@ Rough Finnish/EU retail estimates (Oct 2026); AliExpress cheaper but slower.
 
 | Item | Qty | ~€ | Note |
 |---|---|---|---|
-| ESP32 dev board | 0 | 0 | **already have one** (C3 supermini, the firmware target) |
+| ESP32 dev board | 1 | 8 | C3 supermini on hand (the proven reference); **C6 is the target** |
 | USB power supply + cable | 1 | 5–10 | |
 
 **Phase B — reader pilot (~75 €)**
@@ -233,7 +241,7 @@ Rough Finnish/EU retail estimates (Oct 2026); AliExpress cheaper but slower.
 |---|---|---|---|
 | PN532 NFC module V3 (HSU/UART-selectable) | 1 | 10 | |
 | NTAG 424 DNA key fobs | 5 | 10 | pilot batch; rewritable, so reuse for testing |
-| WS2812 LED + active buzzer + jumper wires | 1 set | 8 | one-pin RGB status + flat-beep feedback |
+| WS2812 LED (**SparkFun 12986** / **1568-12986-ND**) + active buzzer + jumper wires | 1 set | 8 | 5 mm diffused THT, 5-pack; RGB order; one-pin status + flat-beep feedback |
 | **Clear** polycarbonate IP65 box + breather vent + cable gland | 1 | 20 | outdoor reader; PC lid is RF-transparent + cold-tough |
 | **Clear** small ABS/PC box | 1 | 5 | indoor ESP32 unit |
 | Conformal coating spray | 1 | 12 | |
@@ -273,7 +281,9 @@ microSD ≈ 110 €.
    fetches key/slot/MAC (confirmed still un-rotated on a Nov 2026 re-fetch).
 2. ✅ **ESP32 BLE spike.** Done with a from-scratch ESP-IDF/NimBLE firmware on
    the ESP32-C3 supermini ([`devices/esp32-c3/`](../devices/esp32-c3/README.md)),
-   not the `apple-homekey-yale` fork — the C3 is the board on hand. Scan →
+   not the `apple-homekey-yale` fork — the C3 is the board on hand. (The board
+   moves up to the **C6** for phase 4, for OTA + concurrent BLE/MQTT/HTTP room —
+   [FIRMWARE.md](FIRMWARE.md).) Scan →
    connect → GATT → secure handshake → command channel all work against the real
    L3; `status` returns live lock/door/battery; `unlock`/`lock` actuate the bolt.
    Go/no-go **passed** — interior BLE drives the L3. Still to do: 100-cycle soak,

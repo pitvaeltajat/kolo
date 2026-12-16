@@ -14,12 +14,13 @@ flowchart TB
     S["setpoint/schedule<br/>(MQTT, signed)"]
     C["cmd/allowlist<br/>(MQTT, signed)"]
     ST["state / ack / log<br/>(HTTP POST or MQTT, signed)"]
-    SH["Shelly Pro 3 · ×3 heaters<br/>BLE → BLU H&T"]
-    E["ESP32-C3 + PN532 (door box)<br/>BLE → Yale Doorman L3 · NTAG 424 tags"]
+    SH["Shelly Pro 3 · 4 rooms<br/>(entryway · kitchen · +2)"]
+    E["ESP32-C6 + PN532 (door box)<br/>BLE → Yale Doorman L3 · BLE heaters · NTAG 424 tags"]
 
     V -->|"signed"| S
     V -->|"signed"| C
     S --> SH
+    S --> E
     C --> E
     E -- "reports" --> ST
     SH -- "reports" --> ST
@@ -63,7 +64,9 @@ For the downstairs Shelly Pro 3, send one signed device report with
 `controlGroup:"downstairs"` and three independent channels:
 `channels:[{id:0,label:"O1",relay,powerW},{id:1,label:"O2",relay,powerW},
 {id:2,label:"O3",relay,powerW}]`. The dashboard displays each contactor
-separately.
+separately. The BLE-switched heaters (upstairs ×2 + toilet) instead report
+individually via the door controller (`controlGroup:"upstairs"` for the
+upstairs pair).
 
 HTTP POSTs carry the same `{device,payload,sig}` envelope as the JSON body.
 
@@ -82,9 +85,10 @@ username `kolo`, the shared password, and `mqtt-ca.crt` as its trusted CA.
 
 ## Contents
 
-- `shelly/kolo-heating.js` — optional local thermostat script for the two
-  upstairs Shelly 1 Gen4 units. It is not needed to make the Pro 3 channels
-  independent; stock firmware already exposes O1/O2/O3 separately.
+- `shelly/kolo-heating.js` — optional local thermostat script for a per-radiator
+  Shelly 1 Gen4. It is not used in the current layout (the upstairs ×2 and the
+  toilet radiators are Ensto BLE thermostats, below, and the Pro 3 runs stock
+  firmware); kept as a fallback for a wired per-room switch.
 - `ensto/ensto.py` — bench tool to pair, read and boost an Ensto EPHE5-BT
   radiator thermostat over BLE from a laptop. Pairing IDs go to the
   git-ignored `ensto_ids.json`. See
@@ -93,8 +97,8 @@ username `kolo`, the shared password, and `mqtt-ca.crt` as its trusted CA.
 - `esp32-c3/` — native ESP-IDF firmware for the door controller (from-scratch
   Yale BLE driver + serial CLI + the cloud link in `net/`) on the ESP32-C3
   supermini. Passed the phase-2 go/no-go and drives the real lock; the signed
-  MQTT cmd/ack + `/api/state` path is verified end-to-end. **This is the
-  active firmware.**
+  MQTT cmd/ack + `/api/state` path is verified end-to-end. **This is the active
+  firmware; the target board moves to the ESP32-C6** (FIRMWARE.md).
 - `esp32/` — ESPHome config + crypto helper, the alternative door-controller
   path (prep only, unused fallback; see its README).
 

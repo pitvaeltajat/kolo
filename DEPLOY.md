@@ -25,6 +25,9 @@ Never put the real value in a shell history, issue, commit, or pull request.
 
 ## Database
 
+Local development uses the throwaway Postgres in [`docker-compose.yml`](docker-compose.yml)
+(`docker compose up -d`); it is not for production.
+
 Use a dedicated PostgreSQL database and role for Kolo. Do not reuse another
 service's database or role. The production connection must use TLS, and the
 database endpoint should be restricted by firewall/network policy where the

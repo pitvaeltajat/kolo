@@ -14,10 +14,11 @@ Giving or taking away access is a group membership change. Nothing is stored on
 the lock itself.
 
 This repository holds the web app (`kolo.pitva.fi`, on Vercel), the ESP32
-firmware and the design notes. The web app is the "policy, logs and UI" layer
-that the plans in [`suunnitelmat/`](suunnitelmat/) describe
-([PLAN.md](suunnitelmat/PLAN.md) for the door,
-[HEATING.md](suunnitelmat/HEATING.md) for heating).
+firmware (moving from the ESP32-C3 to the **ESP32-C6** for OTA + concurrent
+BLE/MQTT/HTTP; see [FIRMWARE.md](suunnitelmat/FIRMWARE.md)) and the design notes.
+The web app is the "policy, logs and UI" layer that the plans in
+[`suunnitelmat/`](suunnitelmat/) describe ([PLAN.md](suunnitelmat/PLAN.md) for the
+door, [HEATING.md](suunnitelmat/HEATING.md) for heating).
 
 Sign-in is the shared `kompassi.pitva.fi` Google login (same cookie as Klapi and
 Tukki).
@@ -31,8 +32,8 @@ open the door and set the heating; nobody else can. There is no user database.
 | Web app | Next.js (App Router), TypeScript, Tailwind CSS, Auth.js (Google) |
 | Data | PostgreSQL with Prisma (door log, tags, heating plan) |
 | Device link | MQTT over TLS; every message HMAC-SHA256 signed |
-| Door controller | ESP32-C3, C++ on ESP-IDF, Bluetooth LE to the Yale lock |
-| Heating | Shelly relays and scripts, scheduled from Google Calendar |
+| Door controller | ESP32 (C3, moving to C6), C++ on ESP-IDF, Bluetooth LE to the lock |
+| Heating | Shelly Pro 3 relays + ESP32-driven Ensto BLE thermostats, scheduled from Google Calendar |
 | Hosting | Vercel, with Vercel Cron for schedules and health checks |
 
 ## How it fits together
@@ -41,14 +42,15 @@ open the door and set the heating; nobody else can. There is no user database.
 flowchart LR
     P["phone"] -->|"signed cmd"| MQTT
     K["kolo.pitva.fi"] -->|"signed cmd"| MQTT
-    MQTT -->|"signed cmd"| E["ESP32<br/>BLE → Yale lock"]
+    MQTT -->|"signed cmd"| E["ESP32-C6<br/>BLE → Yale lock"]
     E -->|"BLE"| Y["Yale lock"]
+    E -->|"BLE"| HH["BLE heaters<br/>upstairs ×2 + toilet"]
     E -->|"events POSTed back<br/>signed"| K
     T["tag"] -->|"offline allowlist"| E
     S["admin setpoint · 3 h boost · Google Calendar"] -->|"plan"| K
     K -->|"setpoint/schedule<br/>signed"| MQTT
-    MQTT -->|"signed"| SH["Shelly ×3"]
-    SH -->|"heat"| H["heaters"]
+    MQTT -->|"signed"| SH["Shelly Pro 3"]
+    SH -->|"heat"| H["entryway · kitchen · +2 rooms"]
 ```
 
 The broker is untrusted and only relays: **every command is HMAC-SHA256 signed**
@@ -74,7 +76,7 @@ app/            Next.js pages and API routes (door, heating, tags, crons)
 components/     UI components
 lib/            Signing, MQTT, door and heating logic, Google integrations
 prisma/         Database schema and migrations
-devices/        ESP32-C3 firmware, Shelly scripts, Yale key tooling
+devices/        ESP32 firmware, Shelly scripts, Ensto/Yale tooling
 suunnitelmat/   Design notes and plans (in Finnish: "plans")
 ```
 
@@ -82,7 +84,8 @@ suunnitelmat/   Design notes and plans (in Finnish: "plans")
 
 ```bash
 npm install
-cp .env.example .env            # fill in at least NEXTAUTH_SECRET + DATABASE_URL
+cp .env.example .env            # fill in at least NEXTAUTH_SECRET
+docker compose up -d            # local Postgres (kolo/kolo); matches DATABASE_URL
 npx prisma migrate dev          # create the schema
 ENABLE_DEV_LOGIN=true npm run dev
 npm test                        # pure-logic checks (signing, heating maths)
@@ -94,10 +97,13 @@ configured" instead of pretending to work — nothing fakes a successful unlock.
 ## Status
 
 The web app is complete. The **door** path is working end-to-end (Nov 2026): an
-ESP32-C3 drives the Yale lock over BLE, and a signed unlock from this app travels
+ESP32-C3 drives the Yale lock over BLE (the board is moving to an ESP32-C6 for
+OTA + concurrent BLE/MQTT/HTTP), and a signed unlock from this app travels
 `web → signed MQTT → device → lock → ack + state`, all verified. Remaining there:
 the NTAG 424 tag reader hardware and a leaders' pilot. The **heating** side is
-built in the app but its Shellys/sensors aren't installed yet (see HEATING.md).
+built in the app but its hardware isn't installed yet: one Shelly Pro 3 for the
+four entryway/kitchen/+2 rooms and BLE switching for the two upstairs radiators
+and the toilet (see HEATING.md).
 The signing contract here ([`lib/sign.ts`](lib/sign.ts),
 [`devices/README.md`](devices/README.md)) is what the firmware and Shelly scripts
 implement against.

@@ -17,7 +17,7 @@
   </defs>
 
   <rect width="1000" height="720" fill="#f8fafc"/>
-  <text x="20" y="30" class="h" style="font-size:17px">Pitkäjärven Vaeltajat – heating control (Shelly + MQTT)</text>
+  <text x="20" y="30" class="h" style="font-size:17px">Pitkäjärven Vaeltajat – heating control (Shelly + BLE + MQTT)</text>
   <text x="740" y="80" class="s">solid = setpoint / command</text>
   <text x="740" y="98" class="s">dashed = temps &amp; acks</text>
 
@@ -78,11 +78,12 @@
   <text x="338" y="548" class="t">3 existing</text>
   <text x="338" y="568" class="t">contactors</text>
 
-  <!-- 5 radiators -->
+  <!-- 4 rooms -->
   <rect x="560" y="500" width="220" height="108" rx="8" class="box"/>
-  <text x="578" y="528" class="h">5 radiators</text>
-  <text x="578" y="552" class="t">entrance · kitchen</text>
-  <text x="578" y="572" class="t">· meeting rooms</text>
+  <text x="578" y="528" class="h">4 rooms</text>
+  <text x="578" y="552" class="t">entryway · kitchen</text>
+  <text x="578" y="572" class="t">· +2 rooms</text>
+  <text x="578" y="594" class="s">BLE: upstairs ×2 + toilet</text>
 
   <!-- ===== Arrows: command path ===== -->
   <!-- 1 calendar -> vercel -->

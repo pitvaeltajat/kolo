@@ -9,6 +9,12 @@ link (`net/`): WiFi + MQTT(TLS) + signed command/ack + signed `/api/state`
 reporting, verified end-to-end against the live broker and web app. See
 [`HANDOFF.md`](HANDOFF.md).
 
+> **Target board (Nov 2026).** The door controller is moving to the **ESP32-C6**
+> for OTA and concurrent BLE + MQTT + HTTP headroom (see
+> [../../suunnitelmat/FIRMWARE.md](../../suunnitelmat/FIRMWARE.md)). This C3 tree
+> is the proven reference the C6 port starts from, and stays working until the
+> C6 is verified against the real lock.
+
 The BLE protocol is a from-scratch C++ port for ESP-IDF/NimBLE, using
 [`marcusadolfsson/apple-homekey-yale`](https://github.com/marcusadolfsson/apple-homekey-yale)
 (MIT) as the **protocol reference** — its `main/YaleBleLock.*` is a C++ port of

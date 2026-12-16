@@ -1,4 +1,4 @@
-# ESP32 firmware — C3 is the chosen path, fork as reference
+# ESP32 firmware — C6 is the target, C3 is the proven reference
 
 > **Update (Nov 2026).** We wrote a **from-scratch ESP-IDF firmware for the
 > ESP32-C3 supermini** — [`devices/esp32-c3/`](../devices/esp32-c3/README.md):
@@ -6,10 +6,16 @@
 > BLE protocol, implemented to the same wire format, with [the fork](#the-fork)
 > as the protocol reference. **It passed the go/no-go** (drives the real
 > Doorman L3) and has since grown the integration — signed MQTT cmd/ack and
-> `/api/state` reporting work end-to-end (`net/`). So the C3 is the controller;
-> the fork and ESPHome plans below stay only as references/fallbacks for the
-> parts still unbuilt (the NTAG 424 reader). The C3 board is what's on hand; the
-> fork's C6/HomeKit/web-UI surface was unrelated weight.
+> `/api/state` reporting work end-to-end (`net/`).
+>
+> **The board is moving to the ESP32-C6.** The C3 proved the design, but it is
+> single-core with no PSRAM and only ~320 KB usable SRAM, which is tight for
+> the next steps: **OTA** image slots alongside **concurrent BLE** (the lock
+> plus the BLE-switched radiators, HEATING.md) with **MQTT + HTTP** running at
+> the same time. The C6 (RISC-V, Wi-Fi 6 + BLE 5) gives the headroom for all of
+> that at once and matches the fork's target. The C3 tree stays as the working
+> reference to port from; the C6 firmware is the target for the reader phase.
+> (If even the C6 runs short, an ESP32-S3 with PSRAM is the fallback.)
 
 ## The fork
 
@@ -92,9 +98,13 @@ PLAN.md phases):
 
 ## Build
 
-**C3 spike (active):** ESP-IDF v5.4, target `esp32c3`. See
-[`devices/esp32-c3/README.md`](../devices/esp32-c3/README.md) for build, flash,
-and the console commands.
+**C6 (target):** ESP-IDF v5.4, target `esp32c6`. The port re-targets the proven
+C3 tree — its BLE driver + `net/` already match the wire contract — and adds the
+OTA slots (see [`devices/esp32-c3/README.md`](../devices/esp32-c3/README.md) for
+the build/flash steps and console commands).
+
+**C3 (reference, currently builds):** ESP-IDF v5.4, target `esp32c3`. Kept
+working until the C6 port is verified against the real lock.
 
 **Fork (fallback):** ESP-IDF v5.5.5, ESP32-C6.
 `idf.py set-target esp32c6 && idf.py build`. The repo's `CLAUDE.md` is the real
