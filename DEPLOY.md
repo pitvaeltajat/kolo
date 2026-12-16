@@ -14,11 +14,13 @@ live in the deployment environment or a private operator runbook, never here.
 4. Keep deployment protection compatible with the application's own Google
    sign-in flow.
 
-Vercel deployments run `npm run build`. The build generates Prisma Client; the
+The project uses **pnpm** (version pinned in `package.json` → `packageManager`),
+and Vercel detects `pnpm-lock.yaml` and installs with it automatically. Vercel
+deployments run `pnpm run build`. The build generates Prisma Client; the
 database schema is applied separately from a trusted machine:
 
 ```bash
-DATABASE_URL='postgresql://…?sslmode=require' npx prisma migrate deploy
+DATABASE_URL='postgresql://…?sslmode=require' pnpm exec prisma migrate deploy
 ```
 
 Never put the real value in a shell history, issue, commit, or pull request.

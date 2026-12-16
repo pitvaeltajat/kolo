@@ -83,13 +83,16 @@ suunnitelmat/   Design notes and plans (in Finnish: "plans")
 ## Develop
 
 ```bash
-npm install
+pnpm install
 cp .env.example .env            # fill in at least NEXTAUTH_SECRET
 docker compose up -d            # local Postgres (kolo/kolo); matches DATABASE_URL
-npx prisma migrate dev          # create the schema
-ENABLE_DEV_LOGIN=true npm run dev
-npm test                        # pure-logic checks (signing, heating maths)
+pnpm exec prisma migrate dev    # create the schema
+ENABLE_DEV_LOGIN=true pnpm run dev
+pnpm test                       # pure-logic checks (signing, heating maths)
 ```
+
+New to the project? [`DEVELOP.md`](DEVELOP.md) is a friendly, step-by-step
+walk-through of the architecture and every command above.
 
 With `MQTT_URL` unset, the door/heating commands return a clear "transport not
 configured" instead of pretending to work — nothing fakes a successful unlock.

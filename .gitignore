@@ -9,11 +9,12 @@
 !/.env.example
 !/README.md
 !/DEPLOY.md
+!/DEVELOP.md
 !/LICENSE
 !/.github/
 !/docker-compose.yml
 !/package.json
-!/package-lock.json
+!/pnpm-lock.yaml
 !/tsconfig.json
 !/next.config.ts
 !/next-env.d.ts

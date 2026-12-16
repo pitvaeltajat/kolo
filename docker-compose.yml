@@ -1,7 +1,7 @@
 # Local development database only. Production uses a managed PostgreSQL with
 # TLS (DEPLOY.md); this is a throwaway Postgres that matches the DATABASE_URL
 # in .env.example. Start it with `docker compose up -d` before
-# `npx prisma migrate dev`.
+# `pnpm exec prisma migrate dev`.
 services:
   db:
     image: postgres:17-alpine
