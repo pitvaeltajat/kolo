@@ -13,7 +13,7 @@ radiators: [ENSTO-BLE.md](ENSTO-BLE.md).
 | Part | What it is | Role |
 |---|---|---|
 | K1, K3, K4 | Strömberg **OKYM 0 R 40** auxiliary contactor: 4 × NO contacts, 0 × NC. Rated AC1 20 A, AC11 10 A / 220 V, 6 A / 380 V. Coil normally A1/A2; coil voltage is printed on the coil, not on the rating plate (the plate's 220–660 V is the contact table) | K3, K4 switch the radiators (*inferred*). K1 unclear; its lower terminals look empty |
-| K2 | ESMI auxiliary relay, 220 V coil, 2 changeover contacts | Old control relay. Replaced by the Shelly Pro 3 in the plan |
+| K2 | ESMI auxiliary relay, 220 V coil, 2 changeover contacts | Old control relay. **Kept**: its NC contact is the fail-on path (below) |
 | Rotary switch 1‑0‑2‑0 | On the cabinet cover | Probably selects heating control mode |
 | Toggle switch | On the cabinet cover | Unknown |
 | Switch L1–L3 | | Probably the main switch. Its supply side stays live in position 0 |
@@ -37,36 +37,56 @@ radiators: [ENSTO-BLE.md](ENSTO-BLE.md).
   holds.
 - Every radiator has its own thermostat and over-temperature cut-out.
 
-## Target design
+## Target design: existing parts + Shelly Pro 3, fail-on through K2
 
 ```
-K3 coil  <-  Shelly Pro 3 O1  OR  frost thermostat A (closes below 8 °C)
-K4 coil  <-  Shelly Pro 3 O2  OR  frost thermostat B (closes below 8 °C)
+Shelly O1 ─→ K2 coil             ("setback allowed")
+K2 NC contact ─→ K3 coil         (stage 1, base heat)
+Shelly O2 ─→ K4 coil             (stage 2, extra heat, normal NO logic)
+Shelly O3 ─→ K1 or spare
 ```
 
-- **K3 and K4 stay normally-open (NO).** The radiator thermostats are turned
-  up, so a fault that forces heating on must not be the default state. (An
-  NC "base heat on unless told otherwise" design was considered and rejected
-  for this reason. It is only safe if the radiator thermostats are left at a
-  sensible temperature.)
-- **Radiator thermostats at about 23–24 °C**, 2–3 °C above the target, not at
-  maximum. K3/K4 switch all radiators at once, so the thermostats are what
-  keep one room from overheating because of another, and they cap the
-  temperature if a contactor sticks on.
-- **Mechanical frost thermostats wired in parallel** with the Shelly outputs,
-  one per chain, in the coldest room that has water pipes. They keep working
-  when the Shelly, the ESP32, Wi‑Fi or the script fail. Two separate chains
-  also cover a single contactor or thermostat failure.
-- **Separate fuses** for the K3 and K4 control circuits, separate from the
-  Shelly's supply, so that one fuse cannot take everything out.
-- Contactors are still needed: the Pro 3 has three outputs of 16 A max and
-  there are eight radiator conductors. Coils are inductive loads: Shelly
-  requires an **RC snubber** across each.
-- The old contactors are decades old. Consider replacing K3/K4 with new NO
-  contactors at the same time. K1 and K2 can probably go once their role is
-  known.
+- The Pro 3 relays are NO only, so the fail-on contact comes from **K2**, the
+  old ESMI relay, which has changeover contacts. K2 **stays** (earlier plans
+  replaced it).
+- Normal: the Shelly holds K2 pulled in, K3 is off, the building is in
+  setback. To heat, the Shelly releases K2 and K3 pulls in.
+- Shelly dead, its fuse blown, network or script down: K2 drops out, its NC
+  contact energizes K3, radiators heat to their own thermostats' setting.
+  This is HEATING.md's "in a fault state, heating remains on".
+- The setback command is time-limited: the controller renews it with
+  `Switch.Set?id=0&on=true&toggle_after=900` about every 5 min. If renewal
+  stops, the output drops and heat comes on.
+- **Radiator thermostats at the highest normal temperature, about 21–22 °C**,
+  not at maximum. In a fault the building heats to exactly that, and the
+  thermostats also cap the temperature if a contactor sticks on and keep
+  one room from overheating because of another (K3/K4 switch all radiators
+  at once).
+- **The K3 coil circuit has its own fuse**, separate from the Shelly's
+  supply. On a shared fuse, one blown fuse would kill the Shelly *and* K3:
+  no heat.
+- Contactors are still needed: the Pro 3 has three 16 A outputs and there
+  are eight radiator conductors. Coils are inductive loads: Shelly requires
+  an **RC snubber** across each.
 - Zones: K3/K4 are power stages, not rooms. Room-by-room control would need
   per-group contactors; the Pro 3's three outputs allow at most three zones.
+- Mechanical frost thermostats in parallel with the coils were considered and
+  **dropped** (2026-12-16) to keep to existing parts. What they would have
+  covered is listed under *Risks*. If wanted later: one Ensto ECO910 (DIN,
+  sensor on the coldest pipe) in parallel with the K3 coil.
+
+### Wiring
+
+- Control wiring (Shelly → K2/K4 coils, K2 NC → K3 coil, control fuses,
+  cover switches): **1.5 mm²**, sized by the control-circuit fuse (6–10 A).
+- **MKEM** (flexible) with ferrules for anything that bends, and always for
+  the cover switches since the cover is opened. MK (solid) only for straight
+  runs inside the cabinet.
+- Radiator power conductors stay as they are; if K3/K4 are replaced, the old
+  conductors move to the new terminals.
+- Label the control wires: K2's inverted logic will surprise the next
+  electrician.
+- Check the Pro 3 terminal range from its installation guide.
 
 ### Cover switches
 
@@ -75,42 +95,67 @@ function is known:
 
 - **Rotary 1‑0‑2:** position 1 → Shelly input S1 (home), 2 → S2 (away),
   0 → automatic. Inputs in *detached* mode; the script decides what they do.
-- **Toggle:** a manual override wired in parallel with the Shelly outputs, like
-  the frost thermostats, independent of the Shelly.
+- **Toggle:** a manual "heat on" override independent of the Shelly: wired in
+  series with the K2 coil, opening it drops K2 out and base heat comes on.
 - Check input voltage and phase requirements from the Pro 3 installation
   guide.
 
 ## Control logic (Shelly script or ESP32)
 
-- Every *on* command has a time limit, so heating does not stay on if the
-  controller dies:
-  `http://<shelly-ip>/rpc/Switch.Set?id=0&on=true&toggle_after=900`
-  turns the output off after 15 min unless renewed. Renew about every 5 min.
+- Setback (K2 pulled in) only while the room sensor reading is fresh and
+  plausible. **Hard rule, independent of mode and schedule: below 7 °C or a
+  stale reading → release K2.**
+- Renew the setback with `toggle_after` (above); never hold it without a
+  time limit.
 - Hysteresis 0.3–0.5 °C and at least 5–10 min on/off periods, to spare the
   contactors.
-- One stage to maintain temperature; both stages when more than 1 °C below
+- Stage 1 to maintain temperature; stage 2 (K4) too when more than 1 °C below
   target.
-- Reject a sensor reading that is stale or impossible.
-- Shelly outputs set to power up **off**; connect the Pro 3 by Ethernet.
+- Shelly outputs set to power up **off** (= K2 released = heat on); connect
+  the Pro 3 by Ethernet.
 - The ESP32 is optional: a Shelly script reading Shelly BLU H&T sensors over
   BLE does the same with one part fewer (see
   [../devices/shelly/kolo-heating.js](../devices/shelly/kolo-heating.js)).
 
-## Fault behavior
+## Risks with existing parts + Shelly only
 
-| Fault | Result |
-|---|---|
-| Shelly / ESP32 / Wi‑Fi / script down | Frost thermostats switch heat on below 8 °C |
-| Shelly relay welded on | Radiator thermostats cap the temperature at ~23–24 °C |
-| One contactor coil or frost thermostat fails | The other chain still heats |
-| Power cut, main fuse, or radiator rockers off | **No heat** |
+No heat (freezing):
 
-The last row cannot be fixed with electric heating. For it:
+| Risk | Likelihood | Mitigation |
+|---|---|---|
+| **Script bug:** Shelly alive and renewing setback for the wrong reason (wrong clock, stuck state, sensor reading too high) | Highest | The hard 7 °C / stale-reading rule above |
+| **Users:** radiator rocker off, thermostat at minimum, over-temperature cut-out tripped | Real: many people use Kolo | Labels at every radiator; lock or limit the thermostat knob if possible |
+| **Power cut or main fuse** | Rare, possible in winter storms | No wiring fix. Kolo sees the Shelly go silent; someone must go and check |
+| **Shared fuse** for Shelly and K3 coil | Installation error | K3 coil circuit on its own fuse (above) |
+| **K2's old NC contact oxidized or K2 stuck** | Low, but the relay is old | Test at installation and yearly: power off the Shelly → heat comes on |
+| **Shelly O1 relay welded** → K2 held in | Very low (tiny coil current) | The Shelly cannot see it; only a low-temperature alarm catches it |
+| **K3 coil burns out** | Low | Stage 2 (K4) still works via the Shelly |
 
-- a battery-backed **GSM temperature alarm**, independent of the building's
-  network;
-- a note at the radiators that the rockers must always stay on;
-- for long absences, water shut off and pipes drained.
+Too much heat (cost only):
+
+- Shelly offline for long: the building heats to the radiator thermostats'
+  setting (~21–22 °C) until someone notices.
+- Contactor welded on: radiator thermostats cap the temperature.
+- Radiator thermostat stuck on: its over-temperature cut-out trips.
+
+The frost thermostat would have covered exactly the cases where the Shelly
+*looks* healthy but heat is off: script bug, welded relay, stuck K2. Without
+it, those rely on alarms and on someone reacting.
+
+### Alarms that close the gap
+
+1. **Device silent > 30 min.** Covers power cut, network loss, dead Shelly;
+   Vercel notices the silence even with no power on site. *Exists*
+   (`app/api/cron/heartbeat`), but on Vercel Hobby it runs **once a day**
+   and only emails admins.
+2. **Room temperature below 8 °C.** Covers script bug, welded relay, K2
+   fault, users' fiddling. **Does not exist yet.** The reading must reach
+   Kolo **not through the Shelly** (e.g. BLU H&T → ESP32), or a welded relay
+   or a script bug would hide it too.
+
+Both must reach the phone of someone who can be on site within a day. A
+heated building does not freeze in hours; there are usually days, depending
+on frost and insulation.
 
 ## Electrician checklist
 
@@ -121,9 +166,11 @@ The last row cannot be fixed with electric heating. For it:
 4. Inspect the connections below K4 for signs of overheating (conductors
    looked brownish in the first photo; likely just colour).
 5. General condition check of the cabinet.
-6. Acceptance test: cut power to the Shelly and confirm the frost
-   thermostats bring heat on; force the Shelly output on and confirm the
-   radiator thermostats cap the temperature.
+6. Find out K2's coil voltage and check its NC contact; it becomes the
+   fail-on path.
+7. Acceptance test: cut power to the Shelly and confirm K3 pulls in and the
+   radiators heat; blow the Shelly's fuse and confirm the same; force heating
+   on and confirm the radiator thermostats cap the temperature.
 
 Safety: contact terminals can be live even when a contactor is released, and
 different contacts can have different supplies; pulling one fuse does not

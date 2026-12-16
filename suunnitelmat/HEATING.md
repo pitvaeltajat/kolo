@@ -14,13 +14,14 @@ hardware and must fail safely for the building.
 
 ### Downstairs
 
-- Replace the old control relay in the electrical cabinet (K2) with a
-  **Shelly Pro 3**.
-- The Pro 3 drives the existing three contactors.
+- Add a **Shelly Pro 3** to the electrical cabinet. The old control relay
+  K2 stays as the fail-on path: the Shelly holds it to allow setback, and
+  when the Shelly fails K2 drops out and base heat comes on.
+- The Pro 3 drives the existing contactors.
 - Those contactors control the five downstairs radiators:
   entrance, kitchen, and meeting rooms.
 - Cabinet inventory, inferred wiring (K3/K4 as two power stages), the
-  fail-safe design and the electrician checklist:
+  fail-on design, risks and the electrician checklist:
   [CABINET.md](CABINET.md).
 - One downstairs temperature sensor controls the downstairs heating zone.
 
@@ -41,9 +42,9 @@ hardware and must fail safely for the building.
   it; it immediately requests normal operating temperature for three hours and
   overrides the calendar schedule.
 - A sensor beside the coldest pipe forces heating on below **+5 °C**.
-  Downstairs this is done in hardware: mechanical frost thermostats in
-  parallel with the Shelly outputs, so it works with the Shelly dead
-  ([CABINET.md](CABINET.md)).
+  This is software only (no separate frost thermostat). Downstairs the
+  hardware fails on through K2, and a low-temperature alarm must reach Kolo
+  through a path other than the Shelly. Risks: [CABINET.md](CABINET.md).
 - In a fault state, heating remains on. Fault handling must not silently leave
   the building unheated.
 
