@@ -1,7 +1,7 @@
 import NextAuth, { type NextAuthConfig } from 'next-auth';
 import Google from 'next-auth/providers/google';
 import Credentials from 'next-auth/providers/credentials';
-import { WORKSPACE_DOMAIN, optionalEnv } from './config';
+import { WORKSPACE_DOMAIN, optionalEnv, DEV_LOGIN } from './config';
 
 /**
  * kolo's sign-in. It is deliberately database-free: identity comes from the
@@ -14,22 +14,19 @@ import { WORKSPACE_DOMAIN, optionalEnv } from './config';
 
 const COOKIE_DOMAIN = optionalEnv('AUTH_COOKIE_DOMAIN');
 
-/** Password-free local sign-in, gated like klapi's: never in production, and only on explicit opt-in. */
-const devLoginEnabled = () => process.env.NODE_ENV !== 'production' && process.env.ENABLE_DEV_LOGIN === 'true';
-
 const devLogin = Credentials({
   id: 'dev-login',
   name: 'Kehityskirjautuminen',
   credentials: { email: { label: 'Email', type: 'text' } },
   async authorize(credentials) {
-    if (!devLoginEnabled()) return null;
+    if (!DEV_LOGIN) return null;
     const email = typeof credentials?.email === 'string' ? credentials.email.trim() : '';
     if (!email) return null;
     return { email, name: email.split('@')[0] };
   },
 });
 
-if (devLoginEnabled()) {
+if (DEV_LOGIN) {
   console.warn('[kolo] Kehityskirjautuminen on päällä: kuka tahansa voi kirjautua ilman salasanaa.');
 }
 
@@ -57,7 +54,7 @@ export const authConfig: NextAuthConfig = {
       // not a fence. kolo authorises on group membership, not on this claim.
       ...(WORKSPACE_DOMAIN ? { authorization: { params: { hd: WORKSPACE_DOMAIN } } } : {}),
     }),
-    ...(devLoginEnabled() ? [devLogin] : []),
+    ...(DEV_LOGIN ? [devLogin] : []),
   ],
   callbacks: {
     async jwt({ token, profile }) {

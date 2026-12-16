@@ -118,13 +118,14 @@ pnpm install
 ### Step 2 — make your own settings file
 
 ```bash
-cp .env.example .env.local
+cp .env.example .env
 ```
 
-Next.js reads `.env.local` automatically, and it's git-ignored, so you can't
-accidentally commit secrets. See [section 5](#5-the-environment-variables)
-for what to fill in. For a quick local start you only *must* set
-`NEXTAUTH_SECRET` (any long random string) — everything else has a fallback.
+Use `.env` (not `.env.local`): both Next.js and the **Prisma CLI** read it, and
+Prisma only reads `.env`. It's git-ignored, so you can't accidentally commit
+secrets. See [section 5](#5-the-environment-variables) for what to fill in.
+For a quick local start you only *must* set `NEXTAUTH_SECRET` (any long random
+string) — everything else has a fallback.
 
 ```bash
 # make a random secret:
@@ -165,7 +166,10 @@ credentials while developing (see below).
 
 On the login page:
 - With the env above, type **any email** into the "Kehityskirjautuminen" box and
-  sign in. That's the dev login.
+  sign in. That's the dev login. It also **skips the production gates**
+  (Workspace domain, Google Group, admin allowlist), so a made-up address like
+  `me@example.com` works and counts as admin — see the `DEV_LOGIN` note in
+  `lib/config.ts`.
 - Without it, you'd use **"Kirjaudu Google-tilillä"**, which needs real Google
   OAuth credentials.
 
@@ -334,12 +338,18 @@ scripts under `devices/`.
   You already have a dev server. Use it, or stop it
   (`pkill -f "next dev"`) and start again.
 - **`[auth][error] MissingSecret`** — `NEXTAUTH_SECRET` is empty in
-  `.env.local`. Set it (Step 2).
+  `.env`. Set it (Step 2).
 - **Dev login "works" but you're sent straight back to the login page** —
-  `AUTH_COOKIE_DOMAIN` is set in `.env.local`. That scopes the session cookie
+  `AUTH_COOKIE_DOMAIN` is set in `.env`. That scopes the session cookie
   to another domain (`__Secure-…`), which localhost rejects, so you never stay
   signed in. Leave it **unset** locally — it's production-only, for the shared
   cross-app cookie.
+- **APIs return `500` with "Can't reach database server"** — the Postgres
+  container isn't reachable. Run `docker compose up -d` and, if it was already
+  running, `docker compose up -d --force-recreate db` (Docker Desktop sometimes
+  fails to publish the port on the first run).
+- **Prisma CLI says `Environment variable not found: DATABASE_URL`** — Prisma
+  only reads `.env`, not `.env.local`. Keep your settings in `.env` (Step 2).
 - **Hydration / "script tag" errors in the browser console** — usually a
   client component rendering something the server can't (a theme, a clock, a
   random number). Render it only after `useEffect` mount.

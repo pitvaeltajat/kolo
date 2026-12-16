@@ -16,21 +16,31 @@ export function optionalEnv(name: string): string | undefined {
 
 // --- Access policy ---------------------------------------------------------
 
+/**
+ * Password-free local sign-in: only in non-production AND when explicitly opted
+ * in (`ENABLE_DEV_LOGIN=true`). When it is on, the gates below are treated as
+ * unconfigured, so any typed email works locally without a Workspace account,
+ * a Google Group or a service account — see lib/authz.ts.
+ */
+export const DEV_LOGIN = process.env.NODE_ENV !== 'production' && process.env.ENABLE_DEV_LOGIN === 'true';
+
 /** Google Workspace domain members sign in with. Used as the `hd` hint and the server-side gate. */
-export const WORKSPACE_DOMAIN = optionalEnv('GOOGLE_WORKSPACE_DOMAIN');
+export const WORKSPACE_DOMAIN = DEV_LOGIN ? undefined : optionalEnv('GOOGLE_WORKSPACE_DOMAIN');
 
 /** The one Google Group whose members may open the door and set the heating. */
-export const ACCESS_GROUP = optionalEnv('ACCESS_GROUP');
+export const ACCESS_GROUP = DEV_LOGIN ? undefined : optionalEnv('ACCESS_GROUP');
 
 /**
  * Comma-separated emails allowed to administer tags/devices. Empty = every
  * member may (the troop runs one shared access group — see HEATING.md open
  * questions). Narrow this the day tag admin needs to be restricted.
  */
-export const ADMIN_EMAILS = (optionalEnv('ADMIN_EMAILS') ?? '')
-  .split(',')
-  .map((e) => e.trim().toLowerCase())
-  .filter(Boolean);
+export const ADMIN_EMAILS = DEV_LOGIN
+  ? []
+  : (optionalEnv('ADMIN_EMAILS') ?? '')
+      .split(',')
+      .map((e) => e.trim().toLowerCase())
+      .filter(Boolean);
 
 /** The address directory reads impersonate (domain-wide delegation needs a real admin). */
 export const DIRECTORY_SUBJECT = optionalEnv('GOOGLE_DIRECTORY_SUBJECT');
