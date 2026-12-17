@@ -84,10 +84,10 @@ suunnitelmat/   Design notes and plans (in Finnish: "plans")
 
 ```bash
 pnpm install
-cp .env.example .env            # fill in at least NEXTAUTH_SECRET
-docker compose up -d            # local Postgres (kolo/kolo); matches DATABASE_URL
+cp .env.example .env            # works as is for local development
+docker compose up -d --wait     # local Postgres (kolo/kolo); matches DATABASE_URL
 pnpm exec prisma migrate dev    # create the schema
-ENABLE_DEV_LOGIN=true pnpm run dev
+pnpm run dev                    # http://localhost:3000, sign in with any email
 pnpm test                       # pure-logic checks (signing, heating maths)
 ```
 

@@ -1,7 +1,8 @@
 # Local development database only. Production uses a managed PostgreSQL with
 # TLS (DEPLOY.md); this is a throwaway Postgres that matches the DATABASE_URL
 # in .env.example. Start it with `docker compose up -d` before
-# `pnpm exec prisma migrate dev`.
+# `pnpm exec prisma migrate dev`. Port 5438, so it runs alongside klapi (5432),
+# tukki (5436) and kontti (5437).
 services:
   db:
     image: postgres:17-alpine
@@ -11,7 +12,7 @@ services:
       POSTGRES_PASSWORD: kolo
       POSTGRES_DB: kolo
     ports:
-      - "5432:5432"
+      - "5438:5432"
     volumes:
       - kolo-db:/var/lib/postgresql/data
     healthcheck:

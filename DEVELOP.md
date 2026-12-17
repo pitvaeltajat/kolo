@@ -101,9 +101,9 @@ A little more on each:
   CI and Vercel). If you use `nvm`: `nvm install 26 && nvm use 26`.
 - **Docker** (for a throwaway local database). Optional if you already have a
   Postgres somewhere.
-- **pnpm** — the package manager. Node ships Corepack, so just run
-  `corepack enable` once and it will use the exact version pinned in
-  `package.json` → `"packageManager"` (no global install needed).
+- **pnpm** — the package manager. Install it once with `npm install -g pnpm`; it
+  then switches to the exact version pinned in `package.json` →
+  `"packageManager"` by itself. (Node 25 and newer no longer ship Corepack.)
 
 ### Step 1 — get the code and install
 
@@ -123,24 +123,18 @@ cp .env.example .env
 
 Use `.env` (not `.env.local`): both Next.js and the **Prisma CLI** read it, and
 Prisma only reads `.env`. It's git-ignored, so you can't accidentally commit
-secrets. See [section 5](#5-the-environment-variables) for what to fill in.
-For a quick local start you only *must* set `NEXTAUTH_SECRET` (any long random
-string) — everything else has a fallback.
-
-```bash
-# make a random secret:
-openssl rand -base64 32
-# paste it as:  NEXTAUTH_SECRET=<that value>
-```
+secrets. It works as is: the cookie secret is a local-only placeholder, the
+database URL matches Step 3 and dev login is on. See
+[section 5](#5-the-environment-variables) for the rest.
 
 ### Step 3 — start the database
 
 ```bash
-docker compose up -d
+docker compose up -d --wait
 ```
 
 This starts a throwaway Postgres that matches the `DATABASE_URL` already in
-`.env.example` (`postgresql://kolo:kolo@localhost:5432/kolo`). Run it in the
+`.env.example` (`postgresql://kolo:kolo@localhost:5438/kolo`). Run it in the
 background; stop it later with `docker compose down`.
 
 ### Step 4 — create the tables
@@ -155,10 +149,10 @@ schema. (Handy extra: `pnpm exec prisma studio` opens a little database browser.
 ### Step 5 — run the dev server
 
 ```bash
-ENABLE_DEV_LOGIN=true pnpm run dev
+pnpm run dev
 ```
 
-Open <http://localhost:3000>. The `ENABLE_DEV_LOGIN=true` bit turns on a
+Open <http://localhost:3000>. `ENABLE_DEV_LOGIN=true` in `.env` turns on a
 password-free sign-in box on the login page so you don't need real Google
 credentials while developing (see below).
 
@@ -190,7 +184,7 @@ on-site hardware to see a real door/heating change.
 
 | Variable | Needed for | Local dev |
 |---|---|---|
-| `NEXTAUTH_SECRET` | signing your login cookie | **required** — any random string |
+| `NEXTAUTH_SECRET` | signing your login cookie | **required** — the example value is fine |
 | `DATABASE_URL` | the database | set by `docker compose` |
 | `ENABLE_DEV_LOGIN` | password-free sign-in | `true` (local only!) |
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | real Google sign-in | skip with dev login |
