@@ -113,7 +113,7 @@ function is known:
   target.
 - Shelly outputs set to power up **off** (= K2 released = heat on); connect
   the Pro 3 by Ethernet.
-- The ESP32 is optional: a Shelly script reading Shelly BLU H&T sensors over
+- The ESP32 is optional: a Shelly script reading the BTHome room sensors over
   BLE does the same with one part fewer (see
   [../devices/shelly/kolo-heating.js](../devices/shelly/kolo-heating.js)).
 
@@ -150,7 +150,7 @@ it, those rely on alarms and on someone reacting.
    and only emails admins.
 2. **Room temperature below 8 °C.** Covers script bug, welded relay, K2
    fault, users' fiddling. **Does not exist yet.** The reading must reach
-   Kolo **not through the Shelly** (e.g. BLU H&T → ESP32), or a welded relay
+   Kolo **not through the Shelly** (the BTHome sensors → ESP32), or a welded relay
    or a script bug would hide it too.
 
 Both must reach the phone of someone who can be on site within a day. A

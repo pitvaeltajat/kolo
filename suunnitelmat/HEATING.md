@@ -27,7 +27,8 @@ rest share one **Shelly Pro 3**.
 - Cabinet inventory, inferred wiring (K3/K4 as two power stages), the
   fail-on design, risks and the electrician checklist:
   [CABINET.md](CABINET.md).
-- One downstairs temperature sensor controls the downstairs heating zone.
+- Two downstairs temperature sensors control the downstairs heating zone
+  (see *Temperature sensors*).
 
 ### Upstairs
 
@@ -39,7 +40,9 @@ rest share one **Shelly Pro 3**.
 - The two upstairs 2 kW radiators switch themselves via their built-in
   **Ensto EPHE5-BT** thermostats, driven over BLE by the controller; no
   per-radiator Shelly 1 Gen4.
-- One upstairs temperature sensor controls the upstairs zone.
+- One upstairs temperature sensor controls the upstairs zone. The Ensto
+  thermostats' own room readings sit at the radiator and read high, so they
+  are not the zone sensor.
 - The radiator safety cut-outs remain in place.
 
 ### BLE switching
@@ -50,15 +53,44 @@ drives the door lock, so the schedule and setpoints reach them over the same
 signed link (see [FIRMWARE.md](FIRMWARE.md), [ENSTO-BLE.md](ENSTO-BLE.md)).
 The Shelly Pro 3 covers the grouped downstairs rooms wired back to the cabinet.
 
-### User controls and safety sensor
+### Temperature sensors
+
+> **Decided 2026-12-18:** three BLE sensors, **two downstairs and one
+> upstairs**. No separate coldest-pipe sensor.
+
+- **Xiaomi LYWSD03MMC** (Mi Temperature and Humidity Monitor 2, ~7–10 €,
+  CR2032, LCD) flashed with the
+  [pvvx firmware](https://pvvx.github.io/ATC_MiThermometer/TelinkMiFlasher.html)
+  set to **BTHome v2** advertising. Flashing is done once from a browser
+  with Web Bluetooth. Buy one or two spares: cheap batches have duds.
+  Alternatives with the same BTHome format and no firmware change: Shelly
+  BLU H&T (17.90 €) or BLU H&T Display ZB (~20–24 €).
+- Other Xiaomi models: the *Monitor 3* (MJWSD05MMC) is also supported by pvvx
+  BTHome; the *Monitor 3 Mini* (MJWSD06MMC) is not confirmed, so avoid it.
+- The sensors only **broadcast**; the ESP32 listens passively and holds no
+  connection to them (no Zigbee, no hub). pvvx default: an advertisement every
+  2.5 s and a new measurement every 10 s (4 × the advertising interval).
+  Set advertising to **5–10 s** for battery life; the control loop needs
+  nothing faster.
+- The two downstairs readings are combined in the controller. Default: the
+  **colder** of the two (both rooms reach the target); decide on the bench.
+- A sensor that has not been heard for 30 min is stale; a zone with no fresh
+  sensor is a fault and heats (see the fail-on rules in
+  [CABINET.md](CABINET.md)).
+- Zigbee sensors (e.g. Sonoff SNZB-02P) were rejected: they need an always-on
+  coordinator, which on the ESP32-C6 would share the single 2.4 GHz radio
+  with Wi‑Fi and the lock's BLE, or a separate hub.
+
+### User controls and safety
 
 - The web app has a **Lämpö 3 tunniksi** button. Every signed-in user may use
   it; it immediately requests normal operating temperature for three hours and
   overrides the calendar schedule.
-- A sensor beside the coldest pipe forces heating on below **+5 °C**.
-  This is software only (no separate frost thermostat). Downstairs the
-  hardware fails on through K2, and a low-temperature alarm must reach Kolo
-  through a path other than the Shelly. Risks: [CABINET.md](CABINET.md).
+- Any room sensor below **+7 °C** forces its zone on, regardless of mode or
+  schedule. This is software only (no separate frost thermostat). Downstairs
+  the hardware fails on through K2, and a low-temperature alarm must reach
+  Kolo through a path other than the Shelly (the sensors → ESP32 path).
+  Risks: [CABINET.md](CABINET.md).
 - In a fault state, heating remains on. Fault handling must not silently leave
   the building unheated.
 
@@ -67,7 +99,8 @@ The Shelly Pro 3 covers the grouped downstairs rooms wired back to the cabinet.
 - Monday–Thursday, 17:00–21:00: normal operating temperature.
 - At all other times: **10 °C**.
 - Wall boost: normal operating temperature for three hours.
-- The downstairs and upstairs zones use their own temperature sensors.
+- The downstairs (two sensors) and upstairs (one sensor) zones use their own
+  temperature sensors.
 - The implementation should expose the current temperatures, zone states and
   active override in the web UI.
 - Only administrators may set the downstairs and upstairs target temperatures
@@ -93,10 +126,10 @@ The Shelly Pro 3 covers the grouped downstairs rooms wired back to the cabinet.
 |---|---:|
 | Shelly Pro 3 | 100 € |
 | Ensto BLE thermostats (built into the radiators) | 0 € |
-| Temperature sensors ×2 | 50 € |
+| Temperature sensors ×3 (Xiaomi LYWSD03MMC + spare) | 35 € |
 | Wall boost button | 23 € |
 | Installation materials | 30 € |
-| **Total** | **about 200 €** |
+| **Total** | **about 190 €** |
 
 Expected saving is approximately **4.5 MWh / 850 € per year**, giving a
 payback period of under one year.
@@ -104,13 +137,14 @@ payback period of under one year.
 ## Phase 1 acceptance tests
 
 1. Verify the four downstairs rooms (entryway, kitchen and two more) follow
-   the downstairs sensor through the Pro 3's relays and the existing
+   the downstairs sensors through the Pro 3's relays and the existing
    contactors.
 2. Verify the downstairs toilet radiator follows the downstairs sensor over
    BLE.
 3. Verify both upstairs 2 kW radiators follow the upstairs sensor over BLE.
 4. Verify the Monday–Thursday schedule and 10 °C setback.
 5. Verify the wall button provides exactly three hours of normal temperature.
-6. Verify the coldest-pipe sensor forces heating below +5 °C.
+6. Verify a room reading below +7 °C forces its zone on, and that a silent
+   sensor (battery removed) is reported and leaves its zone heating.
 7. Verify the defined fault behavior leaves heating on.
 8. Verify operation after power loss and during Wi‑Fi/Vercel unavailability.

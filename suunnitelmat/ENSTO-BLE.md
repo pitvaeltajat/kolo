@@ -81,13 +81,31 @@ Gotchas:
   the handful of characteristics above. Fits the existing signed MQTT link
   code better than ESPHome.
 
+## BLE radio budget (decided 2026-12-18)
+
+One ESP32-C6 radio serves Wi‑Fi (MQTT/TLS, HTTP), the Yale lock, three Ensto
+thermostats and three temperature sensors. Wi‑Fi + BLE on one radio is
+normal and already proven on the C3 (`CONFIG_ESP_COEX_SW_COEXIST_ENABLE`).
+Keep BLE light:
+
+| Device | How | Why |
+|---|---|---|
+| Yale lock | Connect only for a command (as now) | The door has priority; the radio is free when someone arrives |
+| Ensto ×3 | One at a time every few minutes: connect, read, set boost, disconnect | Heating needs no fast response; a held connection costs radio time and blocks Ensto's app (one client only) |
+| Sensors ×3 | Passive scan with a duty cycle (e.g. 30 ms window / 300 ms interval), paused while a connection is open | Broadcasts repeat every few seconds; a missed one costs nothing |
+
+At most two connections are open at once (lock + one radiator): raise
+`CONFIG_BT_NIMBLE_MAX_CONNECTIONS` from 1 to 2–3. Leave Wi‑Fi modem sleep
+on (ESP-IDF requires it with BLE).
+
 ## Open questions
 
 - Which radiator is which (b296bd tested; map the other two by pressing their
   buttons or reading the room temperature).
 - Shelly Pro 3 ↔ ESP32 link technology.
-- Does this replace the two Shelly 1 Gen4 + BLU H&T units planned upstairs in
-  [HEATING.md](HEATING.md)? The thermostat's own room sensor would then be
-  the zone sensor.
+- ~~Does this replace the two Shelly 1 Gen4 + BLU H&T units?~~ Yes for the
+  Shellys. The zone sensor is a separate BTHome sensor, not the
+  thermostat's own reading (it sits at the radiator). See
+  [HEATING.md](HEATING.md) *Temperature sensors*.
 - Whether pairing a new client (the ESP32) changes the factory reset ID, or
   whether the old ID keeps working. Not tested.

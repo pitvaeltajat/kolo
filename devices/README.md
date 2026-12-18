@@ -59,6 +59,7 @@ The broker is **untrusted** — it only relays. Every message is an envelope:
 | kolo → heat | MQTT | `kolo/heating/setpoint` | `{setpointC, source}` |
 | kolo → heat | MQTT | `kolo/heating/schedule` | `{periods:[{startMs,endMs,setpointC}]}` |
 | heat → kolo | HTTP POST | `/api/state` | `{kind:"HEATER", room, controlGroup, relay, tempC, powerW, channels?}` |
+| ESP32 → kolo | HTTP POST | `/api/state` | `{kind:"SENSOR", room, controlGroup, tempC, humidity, battery}`, one report per BTHome room sensor (device id e.g. `sensor-keittio`) |
 
 For the downstairs Shelly Pro 3, send one signed device report with
 `controlGroup:"downstairs"` and three independent channels:
